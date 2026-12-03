@@ -508,6 +508,7 @@
 
   /* ==================== MOBILE APP BOTTOM NAV SYNC ==================== */
   function syncBottomNavActive(forcedKey) {
+    if (typeof forcedKey !== 'string') forcedKey = null;
     const nav = document.getElementById('koteshwarBottomNav');
     if (!nav) return;
 
@@ -645,7 +646,7 @@
       const obs = new MutationObserver(() => syncBottomNavActive());
       obs.observe(authOverlay, { attributes: true, attributeFilter: ['style'] });
     }
-    global.addEventListener('scroll', syncBottomNavActive, { passive: true });
+    global.addEventListener('scroll', () => syncBottomNavActive(), { passive: true });
     setTimeout(syncBottomNavActive, 300);
   }
 
