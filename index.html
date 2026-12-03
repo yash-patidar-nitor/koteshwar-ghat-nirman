@@ -2771,6 +2771,10 @@
       }
     }
 
+    #section-campaign, #section-accounting {
+      scroll-margin-top: 68px;
+    }
+
     /* Native Mobile Bottom Navigation Bar */
     .k-mobile-bottom-nav {
       display: none;
@@ -14560,22 +14564,38 @@ let currentMainModule = 'campaign'; // 'campaign' or 'accounting'
     }
 
     function navigateBottomAppTab(target) {
-      if (window.KoteshwarNative) window.KoteshwarNative.hapticTap();
+      const secCamp = document.getElementById('section-campaign');
+      const secAcc = document.getElementById('section-accounting');
+      if (secCamp) secCamp.style.display = 'block';
+      if (secAcc) secAcc.style.display = 'block';
+      window._kBottomNavLockUntil = Date.now() + 900;
+
+      if (window.KoteshwarNative) {
+        window.KoteshwarNative.hapticTap();
+        window.KoteshwarNative.syncBottomNavActive(target);
+      }
+
       if (target === 'home') {
-        switchMainModule('campaign');
         window.scrollTo({ top: 0, behavior: 'smooth' });
+        try {
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', '#top');
+          }
+        } catch (e) {}
       } else if (target === 'donors') {
-        switchMainModule('campaign');
         const donorTabBtn = Array.from(document.querySelectorAll('.seg-tab')).find(b => (b.getAttribute('onclick') || '').includes("'donors'"));
         if (typeof switchTab === 'function') switchTab('donors', donorTabBtn);
-        const sec = document.getElementById('section-campaign');
-        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (secCamp) secCamp.scrollIntoView({ behavior: 'smooth', block: 'start' });
       } else if (target === 'accounting') {
-        switchMainModule('accounting');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-      if (window.KoteshwarNative) {
-        setTimeout(() => window.KoteshwarNative.syncBottomNavActive(), 120);
+        if (typeof renderAccountingSection === 'function') {
+          try { renderAccountingSection(); } catch (e) {}
+        }
+        if (secAcc) secAcc.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        try {
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', '#accounting');
+          }
+        } catch (e) {}
       }
     }
   </script>

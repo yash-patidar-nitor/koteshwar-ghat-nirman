@@ -485,12 +485,13 @@
       return;
     }
 
-    // Dashboard (index.html)
-    const secAcc = document.getElementById('section-accounting');
-    if (secAcc && secAcc.style.display === 'block' && typeof global.switchMainModule === 'function') {
-      global.switchMainModule('campaign');
-      global.scrollTo({ top: 0, behavior: 'smooth' });
-      syncBottomNavActive();
+    // Dashboard (index.html): if scrolled down to Donors/Accounting, scroll back to top first
+    if (global.scrollY > 280) {
+      if (typeof global.navigateBottomAppTab === 'function') {
+        global.navigateBottomAppTab('home');
+      } else {
+        global.scrollTo({ top: 0, behavior: 'smooth' });
+      }
       hapticTap();
       return;
     }
@@ -506,31 +507,54 @@
   }
 
   /* ==================== MOBILE APP BOTTOM NAV SYNC ==================== */
-  function syncBottomNavActive() {
+  function syncBottomNavActive(forcedKey) {
     const nav = document.getElementById('koteshwarBottomNav');
     if (!nav) return;
 
-    const buttons = nav.querySelectorAll('.k-bnav-item');
-    buttons.forEach(b => b.classList.remove('active'));
-
     const isKaryakarta = global.location.pathname.includes('karyakarta');
     if (isKaryakarta) {
+      const authOverlay = document.getElementById('authOverlay');
+      const authOpen = authOverlay && global.getComputedStyle(authOverlay).display !== 'none';
+      nav.style.visibility = authOpen ? 'hidden' : 'visible';
+
+      const buttons = nav.querySelectorAll('.k-bnav-item');
+      buttons.forEach(b => b.classList.remove('active'));
       const activePane = document.querySelector('.portal-pane.active');
       const paneId = activePane ? activePane.id.replace('pane-', '') : 'new-declaration';
       const match = nav.querySelector(`[data-tab="${paneId}"]`);
       if (match) match.classList.add('active');
+      return;
+    }
+
+    if (!forcedKey && global._kBottomNavLockUntil && Date.now() < global._kBottomNavLockUntil) {
+      return;
+    }
+
+    const buttons = nav.querySelectorAll('.k-bnav-item');
+    buttons.forEach(b => b.classList.remove('active'));
+
+    if (forcedKey) {
+      const forcedBtn = nav.querySelector(`[data-nav="${forcedKey}"]`);
+      if (forcedBtn) forcedBtn.classList.add('active');
+      return;
+    }
+
+    const secAcc = document.getElementById('section-accounting');
+    const secCamp = document.getElementById('section-campaign');
+    const accVisible = secAcc && secAcc.offsetParent !== null;
+    const campVisible = secCamp && secCamp.offsetParent !== null;
+    const accTop = accVisible ? secAcc.getBoundingClientRect().top : Infinity;
+    const campTop = campVisible ? secCamp.getBoundingClientRect().top : Infinity;
+
+    if (accVisible && (!campVisible || accTop <= 240)) {
+      const accBtn = nav.querySelector('[data-nav="accounting"]');
+      if (accBtn) accBtn.classList.add('active');
+    } else if (campVisible && campTop <= 240) {
+      const donorBtn = nav.querySelector('[data-nav="donors"]');
+      if (donorBtn) donorBtn.classList.add('active');
     } else {
-      const secAcc = document.getElementById('section-accounting');
-      if (secAcc && secAcc.style.display === 'block') {
-        const accBtn = nav.querySelector('[data-nav="accounting"]');
-        if (accBtn) accBtn.classList.add('active');
-      } else if (global.scrollY > 750) {
-        const donorBtn = nav.querySelector('[data-nav="donors"]');
-        if (donorBtn) donorBtn.classList.add('active');
-      } else {
-        const homeBtn = nav.querySelector('[data-nav="home"]');
-        if (homeBtn) homeBtn.classList.add('active');
-      }
+      const homeBtn = nav.querySelector('[data-nav="home"]');
+      if (homeBtn) homeBtn.classList.add('active');
     }
   }
 
@@ -616,6 +640,11 @@
     }
 
     // 5. Keep bottom nav synced with scroll / tab changes
+    const authOverlay = document.getElementById('authOverlay');
+    if (authOverlay && typeof MutationObserver !== 'undefined') {
+      const obs = new MutationObserver(() => syncBottomNavActive());
+      obs.observe(authOverlay, { attributes: true, attributeFilter: ['style'] });
+    }
     global.addEventListener('scroll', syncBottomNavActive, { passive: true });
     setTimeout(syncBottomNavActive, 300);
   }
