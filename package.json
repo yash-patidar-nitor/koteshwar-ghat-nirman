@@ -3,14 +3,29 @@
   "version": "1.0.0",
   "main": "google_apps_script.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build:web": "node scripts/build-web.js",
+    "cap:sync": "node scripts/build-web.js && npx cap sync android",
+    "cap:open": "npx cap open android"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "",
+  "description": "Koteshwar Ghat Nirman Dashboard, Karyakarta Portal & Capacitor Android App",
   "dependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/app": "^6.0.0",
+    "@capacitor/core": "^6.2.4",
+    "@capacitor/filesystem": "^6.0.0",
+    "@capacitor/haptics": "^6.0.0",
+    "@capacitor/network": "^6.0.0",
+    "@capacitor/share": "^6.0.0",
+    "@capacitor/status-bar": "^6.0.0",
+    "@capacitor/toast": "^6.0.0",
     "@libsql/client": "^0.18.0",
     "dotenv": "^18.0.10"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.4"
   }
 }

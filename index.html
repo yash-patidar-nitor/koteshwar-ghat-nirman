@@ -8,6 +8,9 @@
   
   <meta name="theme-color" content="#123F42" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
@@ -2767,7 +2770,63 @@
         padding: 8px 12px;
       }
     }
+
+    /* Native Mobile Bottom Navigation Bar */
+    .k-mobile-bottom-nav {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 9000;
+      background: #0F2E2E;
+      border-top: 1.5px solid rgba(209, 154, 80, 0.45);
+      box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.22);
+      padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+      justify-content: space-around;
+      align-items: center;
+    }
+    .k-bnav-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 4px;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 10.5px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .k-bnav-item i {
+      font-size: 16px;
+    }
+    .k-bnav-item.active {
+      color: var(--gold-light);
+      background: rgba(209, 154, 80, 0.14);
+    }
+    @media (max-width: 768px) {
+      .k-mobile-bottom-nav {
+        display: flex !important;
+      }
+      body {
+        padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+    }
+    body.is-capacitor-android .k-mobile-bottom-nav {
+      display: flex !important;
+    }
+    body.is-capacitor-android {
+      padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important;
+    }
   </style>
+  <script src="js/capacitor-bridge.js" defer></script>
 </head>
 <body>
 
@@ -4066,9 +4125,12 @@
           </p>
         </div>
       </div>
-      <div class="modal-footer">
-        <button class="btn-whatsapp-share" id="btnShareWhatsAppCert" style="font-size:12.5px;padding:7px 16px;">
+      <div class="modal-footer" style="flex-wrap:wrap;gap:8px;">
+        <button class="btn-whatsapp-share" id="btnShareWhatsAppCert" style="font-size:12.5px;padding:7px 14px;">
           <i class="fa-brands fa-whatsapp"></i> WhatsApp पर भेजें
+        </button>
+        <button type="button" id="btnShareCertCardImg" class="btn btn-sm" style="background:var(--teal);color:#fff;border:none;font-size:12.5px;padding:7px 14px;border-radius:20px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+          <i class="fa-solid fa-image"></i> सम्मान कार्ड इमेज शेयर
         </button>
         <button onclick="closeCertModal()" class="btn btn-white btn-sm">बंद करें</button>
       </div>
@@ -9118,6 +9180,7 @@ let currentMainModule = 'campaign'; // 'campaign' or 'accounting'
 
     function switchMainModule(mod) {
       currentMainModule = mod;
+      if (window.KoteshwarNative) window.KoteshwarNative.hapticTap();
       const secCampaign = document.getElementById('section-campaign');
       const secAccounting = document.getElementById('section-accounting');
       const btnCampaign = document.getElementById('btnModuleCampaign');
@@ -9145,6 +9208,7 @@ let currentMainModule = 'campaign'; // 'campaign' or 'accounting'
           }
         } catch(e) {}
       }
+      if (window.KoteshwarNative) window.KoteshwarNative.syncBottomNavActive();
     }
 
     
@@ -14387,8 +14451,33 @@ let currentMainModule = 'campaign'; // 'campaign' or 'accounting'
         `माँ नर्मदा के चरणों में आपका यह समर्पण सदैव वंदनीय रहेगा।\n*माँ नर्मदे हर!* 🙏`;
 
       document.getElementById('btnShareWhatsAppCert').onclick = function() {
-        window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
+        if (window.KoteshwarNative) window.KoteshwarNative.hapticTap();
+        const isMob = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        const url = isMob
+          ? `whatsapp://send?text=${encodeURIComponent(msg)}`
+          : `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
+        window.open(url, isMob ? '_self' : '_blank');
       };
+
+      const imgBtn = document.getElementById('btnShareCertCardImg');
+      if (imgBtn) {
+        imgBtn.onclick = function() {
+          if (window.KoteshwarNative && typeof window.KoteshwarNative.shareReceiptImage === 'function') {
+            window.KoteshwarNative.shareReceiptImage({
+              heading: 'माँ नर्मदा सेवा सम्मान पत्र',
+              receiptNo: 'सम्मान पत्र',
+              date: new Date().toISOString().slice(0, 10),
+              name: name,
+              city: village || 'कोटेश्वर तीर्थ',
+              paymentMode: role || 'श्रद्धालु भक्त',
+              amountLabel: 'पावन घोषित जनसहयोग संकल्प',
+              amountText: fmt(amount),
+              pledgeSummary: 'माँ नर्मदा घाट निर्माण सेवा महाअभियान',
+              collector: 'श्री कोटेश्वर नर्मदा बहुउद्देशीय सेवा संस्थान'
+            }, msg);
+          }
+        };
+      }
 
       document.getElementById('certModalBackdrop').classList.add('open');
     }
@@ -14469,6 +14558,46 @@ let currentMainModule = 'campaign'; // 'campaign' or 'accounting'
         document.body.style.overflow = '';
       }
     }
+
+    function navigateBottomAppTab(target) {
+      if (window.KoteshwarNative) window.KoteshwarNative.hapticTap();
+      if (target === 'home') {
+        switchMainModule('campaign');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (target === 'donors') {
+        switchMainModule('campaign');
+        const donorTabBtn = Array.from(document.querySelectorAll('.seg-tab')).find(b => (b.getAttribute('onclick') || '').includes("'donors'"));
+        if (typeof switchTab === 'function') switchTab('donors', donorTabBtn);
+        const sec = document.getElementById('section-campaign');
+        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (target === 'accounting') {
+        switchMainModule('accounting');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      if (window.KoteshwarNative) {
+        setTimeout(() => window.KoteshwarNative.syncBottomNavActive(), 120);
+      }
+    }
   </script>
+
+  <!-- Native Mobile / Capacitor Bottom Navigation -->
+  <nav id="koteshwarBottomNav" class="k-mobile-bottom-nav" aria-label="मोबाइल नेविगेशन">
+    <button type="button" class="k-bnav-item active" data-nav="home" onclick="navigateBottomAppTab('home')">
+      <i class="fa-solid fa-house"></i>
+      <span>डैशबोर्ड</span>
+    </button>
+    <button type="button" class="k-bnav-item" data-nav="donors" onclick="navigateBottomAppTab('donors')">
+      <i class="fa-solid fa-users"></i>
+      <span>दानदाता</span>
+    </button>
+    <button type="button" class="k-bnav-item" data-nav="accounting" onclick="navigateBottomAppTab('accounting')">
+      <i class="fa-solid fa-file-invoice-dollar"></i>
+      <span>लेखा-जोखा</span>
+    </button>
+    <a href="karyakarta.html" class="k-bnav-item" data-nav="portal">
+      <i class="fa-solid fa-user-shield"></i>
+      <span>कार्यकर्ता</span>
+    </a>
+  </nav>
 </body>
 </html>

@@ -1,0 +1,20 @@
+{
+  "appId": "com.koteshwarghat.nirman",
+  "appName": "Koteshwar Ghat Nirman",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "hostname": "localhost"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#123F42"
+  },
+  "plugins": {
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#123F42",
+      "overlaysWebView": false
+    }
+  }
+}

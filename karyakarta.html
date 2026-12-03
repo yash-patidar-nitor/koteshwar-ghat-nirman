@@ -7,6 +7,9 @@
   <meta name="description" content="श्री कोटेश्वर नर्मदा बहुउद्देशीय सेवा संस्थान - अधिकृत कार्यकर्ता पोर्टल (घोषणा एवं धन संग्रह प्रबंधन)" />
   <meta name="theme-color" content="#123F42" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
@@ -875,7 +878,63 @@
         padding: 10px 14px;
       }
     }
+
+    /* Native Mobile Bottom Navigation Bar */
+    .k-mobile-bottom-nav {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 9000;
+      background: #0F2E2E;
+      border-top: 1.5px solid rgba(209, 154, 80, 0.45);
+      box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.22);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+      justify-content: space-around;
+      align-items: center;
+    }
+    .k-bnav-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 2px;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 10px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .k-bnav-item i {
+      font-size: 15px;
+    }
+    .k-bnav-item.active {
+      color: var(--gold-light);
+      background: rgba(209, 154, 80, 0.14);
+    }
+    @media (max-width: 768px) {
+      .k-mobile-bottom-nav {
+        display: flex !important;
+      }
+      body {
+        padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+    }
+    body.is-capacitor-android .k-mobile-bottom-nav {
+      display: flex !important;
+    }
+    body.is-capacitor-android {
+      padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important;
+    }
   </style>
+  <script src="js/capacitor-bridge.js" defer></script>
 </head>
 <body>
 
@@ -2031,9 +2090,12 @@
         <button class="btn-submit-whatsapp" id="btnShareWhatsAppReceipt">
           <i class="fa-brands fa-whatsapp" style="font-size:18px;"></i> WhatsApp पर पावती भेजें
         </button>
-        <div style="display:flex;gap:6px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn-outline-action" onclick="shareNativeReceiptCard()" style="flex:1;justify-content:center;color:var(--teal);border-color:var(--teal);font-weight:700;">
+            <i class="fa-solid fa-image"></i> इमेज पावती शेयर
+          </button>
           <button class="btn-outline-action" onclick="copyReceiptText()" style="flex:1;justify-content:center;">
-            <i class="fa-solid fa-copy"></i> संदेश कॉपी करें
+            <i class="fa-solid fa-copy"></i> कॉपी करें
           </button>
           <button class="btn-outline-action" onclick="closeReceiptModal()" style="flex:1;justify-content:center;">
             बंद करें
@@ -3965,6 +4027,7 @@
        TAB SWITCHING
        ============================================================ */
     function switchPortalTab(tabId, btn) {
+      if (window.KoteshwarNative) window.KoteshwarNative.hapticTap();
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.portal-pane').forEach(p => p.classList.remove('active'));
 
@@ -3987,6 +4050,7 @@
         updateApiKeyLabel();
         renderAiReconciliationTable();
       }
+      if (window.KoteshwarNative) window.KoteshwarNative.syncBottomNavActive();
     }
 
     /* ==================== FORM HELPERS ==================== */
@@ -6556,8 +6620,34 @@ Return ONLY the raw JSON object. No conversational text or markdown code fences.
       if (!currentReceiptData) return;
       const text = buildWhatsAppReceiptText(currentReceiptData);
       navigator.clipboard.writeText(text).then(() => {
-        alert("पावती संदेश क्लिपबोर्ड में कॉपी हो गया! अब आप इसे WhatsApp पर पेस्ट कर सकते हैं।");
+        if (window.KoteshwarNative) window.KoteshwarNative.showToast("पावती संदेश कॉपी हो गया!");
+        else alert("पावती संदेश क्लिपबोर्ड में कॉपी हो गया! अब आप इसे WhatsApp पर पेस्ट कर सकते हैं।");
       });
+    }
+
+    function shareNativeReceiptCard() {
+      if (!currentReceiptData) return;
+      const rcpt = currentReceiptData;
+      const text = buildWhatsAppReceiptText(rcpt);
+      const collectorStr = rcpt.collector + (rcpt.collectorUsername ? ' (@' + rcpt.collectorUsername + ')' : '');
+      const summary = 'कुल संकल्प: ' + fmt(rcpt.pledged) + ' • जमा: ' + fmt(rcpt.deposited) +
+        (rcpt.balance > 0 ? ' • शेष: ' + fmt(rcpt.balance) : ' • शत-प्रतिशत पूर्ण ✅');
+      if (window.KoteshwarNative && typeof window.KoteshwarNative.shareReceiptImage === 'function') {
+        window.KoteshwarNative.shareReceiptImage({
+          heading: 'आधिकारिक धन प्राप्ति पावती',
+          receiptNo: rcpt.receiptNo,
+          date: rcpt.date,
+          name: rcpt.name,
+          city: rcpt.city,
+          paymentMode: rcpt.paymentMode + (rcpt.refNo ? ' (' + rcpt.refNo + ')' : ''),
+          amountLabel: 'प्राप्त धनराशि (' + numberToHindiWords(rcpt.amount) + ' रुपये मात्र)',
+          amountText: fmt(rcpt.amount),
+          pledgeSummary: summary,
+          collector: collectorStr
+        }, text);
+      } else {
+        shareToWhatsApp(document.getElementById('rcptModalPhone').value, text);
+      }
     }
 
     function closeReceiptModal() {
@@ -7879,6 +7969,15 @@ Return ONLY the raw JSON object. No conversational text or markdown code fences.
 
     async function postWebhookData(action, data) {
       let sheetOk = false;
+      const isCurrentlyOnline = window.KoteshwarNative
+        ? window.KoteshwarNative.isOnline()
+        : (typeof navigator !== 'undefined' ? navigator.onLine : true);
+
+      if (!isCurrentlyOnline) {
+        if (window.KoteshwarNative) window.KoteshwarNative.enqueueOfflineAction(action, data);
+        updateRibbon(false, "ऑफ़लाइन सुरक्षित — इंटरनेट आने पर स्वतः सिंक होगा");
+        return false;
+      }
 
       // 1. PRIMARY WRITE: Google Apps Script Webhook (Sole Source of Truth)
       if (webhookUrl) {
@@ -7892,15 +7991,18 @@ Return ONLY the raw JSON object. No conversational text or markdown code fences.
           sheetOk = true;
         } catch (e) {
           console.warn("Google Sheet webhook notice:", e);
+          if (window.KoteshwarNative) window.KoteshwarNative.enqueueOfflineAction(action, data);
         }
       }
 
       // 2. SECONDARY SHADOW WRITE: Turso SQLite Backup (100% Non-Blocking & Isolated)
       // Any Turso error or delay will NEVER block, delay, or affect Google Sheets
       try {
-        const tursoApiUrl = (window.location.protocol === 'file:' || (window.location.port && window.location.port !== '443'))
-          ? 'https://koteshwar-ghat-nirman.vercel.app/api/turso-transaction'
-          : '/api/turso-transaction';
+        const tursoApiUrl = window.KoteshwarNative
+          ? window.KoteshwarNative.getApiUrl('/api/turso-transaction')
+          : ((window.location.hostname === 'localhost' || window.location.protocol === 'file:' || (window.location.port && window.location.port !== '443'))
+            ? 'https://koteshwar-ghat-nirman.vercel.app/api/turso-transaction'
+            : '/api/turso-transaction');
 
         const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const timer = controller ? setTimeout(() => controller.abort(), 4000) : null;
@@ -7921,6 +8023,7 @@ Return ONLY the raw JSON object. No conversational text or markdown code fences.
       }
 
       if (sheetOk) {
+        if (window.KoteshwarNative) window.KoteshwarNative.hapticSuccess();
         updateRibbon(false, "Google Sheet में डेटा सुरक्षित किया गया");
         return true;
       } else {
@@ -7994,7 +8097,11 @@ Return ONLY the raw JSON object. No conversational text or markdown code fences.
       downloadBlob(JSON.stringify(backup, null, 2), "koteshwar_backup.json", "application/json;charset=utf-8;");
     }
 
-    function downloadBlob(content, filename, type) {
+    async function downloadBlob(content, filename, type) {
+      if (window.KoteshwarNative && typeof window.KoteshwarNative.exportFileNative === 'function') {
+        const handled = await window.KoteshwarNative.exportFileNative(content, filename);
+        if (handled) return;
+      }
       const blob = new Blob(["\uFEFF" + content], { type: type });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -8006,5 +8113,29 @@ Return ONLY the raw JSON object. No conversational text or markdown code fences.
       URL.revokeObjectURL(url);
     }
   </script>
+
+  <!-- Native Mobile / Capacitor Bottom Navigation -->
+  <nav id="koteshwarBottomNav" class="k-mobile-bottom-nav" aria-label="कार्यकर्ता मोबाइल नेविगेशन">
+    <button type="button" class="k-bnav-item active" data-tab="new-declaration" onclick="switchPortalTab('new-declaration'); window.scrollTo({top:0,behavior:'smooth'});">
+      <i class="fa-solid fa-pen-to-square"></i>
+      <span>संकल्प</span>
+    </button>
+    <button type="button" class="k-bnav-item" data-tab="new-collection" onclick="switchPortalTab('new-collection'); window.scrollTo({top:0,behavior:'smooth'});">
+      <i class="fa-solid fa-receipt"></i>
+      <span>रसीद</span>
+    </button>
+    <button type="button" class="k-bnav-item" data-tab="donor-ledger" onclick="switchPortalTab('donor-ledger'); window.scrollTo({top:0,behavior:'smooth'});">
+      <i class="fa-solid fa-book-bookmark"></i>
+      <span>खाता बही</span>
+    </button>
+    <button type="button" class="k-bnav-item" data-tab="declarations-ledger" onclick="switchPortalTab('declarations-ledger'); window.scrollTo({top:0,behavior:'smooth'});">
+      <i class="fa-solid fa-clipboard-list"></i>
+      <span>सूची</span>
+    </button>
+    <a href="index.html" class="k-bnav-item" data-tab="dashboard">
+      <i class="fa-solid fa-house"></i>
+      <span>डैशबोर्ड</span>
+    </a>
+  </nav>
 </body>
 </html>

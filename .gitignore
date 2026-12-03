@@ -1,5 +1,11 @@
 node_modules/
+www/
 scratch/
 .env
 .env.local
 *.tmp
+android/.gradle/
+android/app/build/
+android/build/
+android/capacitor-cordova-android-plugins/build/
+android/local.properties
